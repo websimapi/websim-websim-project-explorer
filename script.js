@@ -188,7 +188,7 @@ class WebSimExplorer {
             const revisionsData = await revisionsResponse.json();
 
             this.renderProjectInfo(revisionsData.revisions.data);
-            this.showProjectPanel();
+            this.showProjectView();
             
             // Load the latest version in iframe
             if (this.currentRevision) {
@@ -253,9 +253,10 @@ class WebSimExplorer {
         });
     }
 
-    showProjectPanel() {
+    showProjectView() {
         document.getElementById('welcomeState').style.display = 'none';
         document.getElementById('projectInfo').style.display = 'block';
+        document.getElementById('iframeContainer').style.display = 'flex';
     }
 
     loadProjectInViewer(projectId, version) {
@@ -274,8 +275,6 @@ class WebSimExplorer {
         }
         
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
-        
-        iframeContainer.style.display = 'block';
     }
 
     setActiveVersion(revisionId) {
