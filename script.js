@@ -189,6 +189,7 @@ class WebSimExplorer {
             
             this.currentProject = projectData.project;
             this.currentRevision = projectData.project_revision;
+            const currentSite = projectData.site;
 
             // Load project revisions
             const revisionsResponse = await fetch(`/api/v1/projects/${projectId}/revisions?first=50`);
@@ -200,7 +201,8 @@ class WebSimExplorer {
             
             // Load the latest version in iframe
             if (this.currentRevision) {
-                this.loadProjectInViewer(this.currentProject.id, this.currentRevision.version);
+                const viewerUrl = currentSite?.versioned_link_url || `/api/v1/projects/${this.currentProject.id}/revisions/${this.currentRevision.version}/html`;
+                this.loadProjectInViewer(viewerUrl, this.currentRevision.version);
                 this.setActiveVersion(this.currentRevision.id); // Set initial active version
             }
 
@@ -232,11 +234,13 @@ class WebSimExplorer {
         versionsList.innerHTML = revisions.map(item => {
             const revision = item.project_revision;
             const site = item.site;
+            const viewerUrl = site?.versioned_link_url || `/api/v1/projects/${this.currentProject.id}/revisions/${revision.version}/html`;
             
             return `
                 <div class="version-item ${revision.id === this.currentRevision?.id ? 'active' : ''}" 
                      data-version="${revision.version}" 
-                     data-revision-id="${revision.id}">
+                     data-revision-id="${revision.id}"
+                     data-viewer-url="${viewerUrl}">
                     <div class="version-header">
                         <span class="version-number">Version ${revision.version}</span>
                         <span class="version-date">${new Date(revision.created_at).toLocaleDateString()}</span>
@@ -251,8 +255,9 @@ class WebSimExplorer {
             item.addEventListener('click', () => {
                 const version = parseInt(item.dataset.version);
                 const revisionId = item.dataset.revisionId;
+                const viewerUrl = item.dataset.viewerUrl;
                 
-                this.loadProjectInViewer(this.currentProject.id, version);
+                this.loadProjectInViewer(viewerUrl, version);
                 this.setActiveVersion(revisionId);
                 
                 // Update active state
@@ -267,12 +272,12 @@ class WebSimExplorer {
         document.getElementById('projectInfo').style.display = 'block';
     }
 
-    loadProjectInViewer(projectId, version) {
+    loadProjectInViewer(url, version) {
         const iframe = document.getElementById('projectViewer');
         const iframeContainer = document.getElementById('iframeContainer');
         const viewerTitle = document.getElementById('viewerTitle');
         
-        iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
+        iframe.src = url;
 
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
         iframeContainer.style.display = 'block';
