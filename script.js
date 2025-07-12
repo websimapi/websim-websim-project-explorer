@@ -263,7 +263,15 @@ class WebSimExplorer {
         const iframeContainer = document.getElementById('iframeContainer');
         const viewerTitle = document.getElementById('viewerTitle');
         
-        iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
+        // Add proper origin and route parameters for correct rendering
+        const origin = encodeURIComponent(window.location.origin);
+        const route = encodeURIComponent(JSON.stringify({
+            type: "project",
+            id: projectId,
+            version: version
+        }));
+        
+        iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html?__websim_origin=${origin}&__websim_route=${route}`;
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
         
         iframeContainer.style.display = 'block';
@@ -384,4 +392,3 @@ Help the user understand the project, its code, evolution, and answer any questi
 document.addEventListener('DOMContentLoaded', () => {
     new WebSimExplorer();
 });
-
