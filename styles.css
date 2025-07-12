@@ -336,6 +336,12 @@ body {
     width: 100%;
     height: 300px;
     border: none;
+    background: white;
+    transition: opacity 0.3s ease;
+}
+
+#projectViewer[src="about:blank"] {
+    opacity: 0.5;
 }
 
 .chat-container {
@@ -525,4 +531,3 @@ body {
 ::-webkit-scrollbar-thumb:hover {
     background: #a1a1a1;
 }
-
