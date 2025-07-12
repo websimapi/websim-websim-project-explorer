@@ -267,7 +267,7 @@ class WebSimExplorer {
         const slug = this.currentProject.slug;
 
         if (username && slug) {
-            iframe.src = `https://${slug}--@${username}.on.websim.com`;
+            iframe.src = `https://${slug}--${username}.on.websim.com`;
         } else {
             // Fallback for projects without a slug
             iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
