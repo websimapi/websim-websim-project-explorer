@@ -263,35 +263,17 @@ class WebSimExplorer {
         const iframeContainer = document.getElementById('iframeContainer');
         const viewerTitle = document.getElementById('viewerTitle');
         
-        // Add loading state
-        viewerTitle.textContent = `Loading Version ${version}...`;
+        const username = this.currentProject.created_by.username;
+        const slug = this.currentProject.slug;
+
+        if (username && slug) {
+            iframe.src = `https://@${username}--${slug}.on.websim.com`;
+        } else {
+            // Fallback for projects without a slug
+            iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
+        }
         
-        // Add proper origin and route parameters for correct rendering
-        const origin = encodeURIComponent(window.location.origin);
-        const route = encodeURIComponent(JSON.stringify({
-            type: "project",
-            id: projectId,
-            version: version
-        }));
-        
-        // Clear any existing content first
-        iframe.src = 'about:blank';
-        
-        // Add error handling
-        iframe.onload = () => {
-            viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
-            console.log('Project loaded successfully');
-        };
-        
-        iframe.onerror = (error) => {
-            console.error('Failed to load project in iframe:', error);
-            viewerTitle.textContent = `Error loading Version ${version}`;
-        };
-        
-        // Set the source with a small delay to ensure proper loading
-        setTimeout(() => {
-            iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html?__websim_origin=${origin}&__websim_route=${route}`;
-        }, 100);
+        viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
         
         iframeContainer.style.display = 'block';
     }
