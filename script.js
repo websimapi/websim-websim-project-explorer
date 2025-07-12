@@ -1,6 +1,5 @@
 class WebSimExplorer {
     constructor() {
-        console.log('WebSimExplorer: Initializing application');
         this.currentUser = null;
         this.currentProject = null;
         this.currentRevision = null;
@@ -11,26 +10,21 @@ class WebSimExplorer {
     }
 
     async init() {
-        console.log('WebSimExplorer: init() started');
         await this.loadCurrentUser();
         this.setupEventListeners();
         await this.loadUserProjects();
-        console.log('WebSimExplorer: init() finished');
     }
 
     async loadCurrentUser() {
-        console.log('WebSimExplorer: Loading current user...');
         try {
             this.currentUser = await window.websim.getUser();
-            console.log('WebSimExplorer: Current user loaded:', this.currentUser);
             this.updateUserInfo();
         } catch (error) {
-            console.error('WebSimExplorer: Failed to load user:', error);
+            console.error('Failed to load user:', error);
         }
     }
 
     updateUserInfo() {
-        console.log('WebSimExplorer: Updating user info display for', this.currentUser?.username);
         const userInfo = document.getElementById('userInfo');
         if (this.currentUser) {
             userInfo.innerHTML = `
@@ -43,7 +37,6 @@ class WebSimExplorer {
     }
 
     setupEventListeners() {
-        console.log('WebSimExplorer: Setting up event listeners');
         // Load project button
         document.getElementById('loadProject').addEventListener('click', () => {
             this.loadProjectFromInput();
@@ -79,29 +72,21 @@ class WebSimExplorer {
     }
 
     async loadUserProjects() {
-        if (!this.currentUser) {
-            console.log('WebSimExplorer: Cannot load user projects, no user logged in.');
-            return;
-        }
+        if (!this.currentUser) return;
 
-        console.log(`WebSimExplorer: Loading projects for user ${this.currentUser.username}`);
         try {
-            const url = `/api/v1/users/${this.currentUser.username}/projects?first=50`;
-            console.log('WebSimExplorer: Fetching user projects from', url);
-            const response = await fetch(url);
+            const response = await fetch(`/api/v1/users/${this.currentUser.username}/projects?first=50`);
             const data = await response.json();
-            console.log('WebSimExplorer: Received user projects data:', data);
             
             this.userProjects = data.projects.data;
             this.renderProjectsList();
         } catch (error) {
-            console.error('WebSimExplorer: Failed to load user projects:', error);
+            console.error('Failed to load user projects:', error);
             this.showError('Failed to load your projects');
         }
     }
 
     renderProjectsList() {
-        console.log(`WebSimExplorer: Rendering projects list with ${this.userProjects.length} projects.`);
         const projectsList = document.getElementById('projectsList');
         
         if (this.userProjects.length === 0) {
@@ -121,7 +106,6 @@ class WebSimExplorer {
         projectsList.querySelectorAll('.project-item').forEach(item => {
             item.addEventListener('click', () => {
                 const projectId = item.dataset.projectId;
-                console.log('WebSimExplorer: Project item clicked, loading project ID:', projectId);
                 this.loadProject(projectId);
                 
                 // Update active state
@@ -132,7 +116,6 @@ class WebSimExplorer {
     }
 
     filterProjects(query) {
-        console.log('WebSimExplorer: Filtering projects with query:', query);
         const items = document.querySelectorAll('.project-item');
         const searchTerm = query.toLowerCase();
 
@@ -151,7 +134,6 @@ class WebSimExplorer {
     async loadProjectFromInput() {
         const input = document.getElementById('projectInput');
         const value = input.value.trim();
-        console.log('WebSimExplorer: Loading project from input value:', value);
         
         if (!value) return;
 
@@ -159,69 +141,51 @@ class WebSimExplorer {
         
         // Extract project ID from URL
         if (value.includes('websim.com')) {
-            console.log('WebSimExplorer: Input is a URL, attempting to parse.');
             const urlMatch = value.match(/\/p\/([a-z0-9_-]{20})/);
             if (urlMatch) {
                 projectId = urlMatch[1];
-                console.log('WebSimExplorer: Extracted project ID from /p/ URL:', projectId);
             } else {
                 // Try slug format
                 const slugMatch = value.match(/websim\.com\/(@[^\/]+)\/([^\/]+)/);
                 if (slugMatch) {
                     const username = slugMatch[1].substring(1);
                     const slug = slugMatch[2];
-                    console.log(`WebSimExplorer: Extracted username (${username}) and slug (${slug}) from URL.`);
                     projectId = await this.getProjectIdFromSlug(username, slug);
-                } else {
-                    console.log('WebSimExplorer: URL format not recognized.');
                 }
             }
         }
 
         if (projectId) {
-            console.log('WebSimExplorer: Final project ID resolved:', projectId);
             await this.loadProject(projectId);
             input.value = '';
         } else {
-            console.error('WebSimExplorer: Could not resolve project ID from input.');
             this.showError('Invalid WebSim URL or project ID');
         }
     }
 
     async getProjectIdFromSlug(username, slug) {
-        console.log(`WebSimExplorer: Getting project ID from slug: user=${username}, slug=${slug}`);
         try {
-            const url = `/api/v1/users/${username}/slugs/${slug}`;
-            console.log('WebSimExplorer: Fetching project from slug at', url);
-            const response = await fetch(url);
+            const response = await fetch(`/api/v1/users/${username}/slugs/${slug}`);
             const data = await response.json();
-            console.log('WebSimExplorer: Received project from slug:', data);
             return data.project.id;
         } catch (error) {
-            console.error('WebSimExplorer: Failed to get project from slug:', error);
+            console.error('Failed to get project from slug:', error);
             return null;
         }
     }
 
     async loadProject(projectId) {
-        console.log('WebSimExplorer: Loading project with ID:', projectId);
         try {
             // Load project details
-            const projectUrl = `/api/v1/projects/${projectId}`;
-            console.log('WebSimExplorer: Fetching project details from', projectUrl);
-            const projectResponse = await fetch(projectUrl);
+            const projectResponse = await fetch(`/api/v1/projects/${projectId}`);
             const projectData = await projectResponse.json();
-            console.log('WebSimExplorer: Received project data:', projectData);
             
             this.currentProject = projectData.project;
             this.currentRevision = projectData.project_revision;
 
             // Load project revisions
-            const revisionsUrl = `/api/v1/projects/${projectId}/revisions?first=50`;
-            console.log('WebSimExplorer: Fetching project revisions from', revisionsUrl);
-            const revisionsResponse = await fetch(revisionsUrl);
+            const revisionsResponse = await fetch(`/api/v1/projects/${projectId}/revisions?first=50`);
             const revisionsData = await revisionsResponse.json();
-            console.log('WebSimExplorer: Received revisions data:', revisionsData);
 
             this.renderProjectInfo(revisionsData.revisions.data);
             this.showProjectPanel();
@@ -232,13 +196,12 @@ class WebSimExplorer {
             }
 
         } catch (error) {
-            console.error('WebSimExplorer: Failed to load project:', error);
+            console.error('Failed to load project:', error);
             this.showError('Failed to load project');
         }
     }
 
     renderProjectInfo(revisions) {
-        console.log('WebSimExplorer: Rendering project info and versions list.');
         const projectInfo = document.getElementById('projectInfo');
         const projectTitle = document.getElementById('projectTitle');
         const projectAuthor = document.getElementById('projectAuthor');
@@ -257,7 +220,6 @@ class WebSimExplorer {
         projectDescription.textContent = this.currentProject.description || 'No description available';
 
         // Render versions
-        console.log(`WebSimExplorer: Rendering ${revisions.length} versions.`);
         versionsList.innerHTML = revisions.map(item => {
             const revision = item.project_revision;
             const site = item.site;
@@ -280,7 +242,6 @@ class WebSimExplorer {
             item.addEventListener('click', () => {
                 const version = parseInt(item.dataset.version);
                 const revisionId = item.dataset.revisionId;
-                console.log(`WebSimExplorer: Version item clicked. Version: ${version}, Revision ID: ${revisionId}`);
                 
                 this.loadProjectInViewer(this.currentProject.id, version);
                 this.setActiveVersion(revisionId);
@@ -293,13 +254,11 @@ class WebSimExplorer {
     }
 
     showProjectPanel() {
-        console.log('WebSimExplorer: Displaying project info panel.');
         document.getElementById('welcomeState').style.display = 'none';
         document.getElementById('projectInfo').style.display = 'block';
     }
 
     loadProjectInViewer(projectId, version) {
-        console.log(`WebSimExplorer: Loading project viewer for project ${projectId}, version ${version}`);
         const iframe = document.getElementById('projectViewer');
         const iframeContainer = document.getElementById('iframeContainer');
         const viewerTitle = document.getElementById('viewerTitle');
@@ -307,16 +266,12 @@ class WebSimExplorer {
         const username = this.currentProject.created_by.username;
         const slug = this.currentProject.slug;
 
-        let iframeSrc;
         if (username && slug) {
-            iframeSrc = `https://@${username}--${slug}.on.websim.com`;
-            console.log('WebSimExplorer: Loading viewer from published URL:', iframeSrc);
+            iframe.src = `https://${slug}--@${username}.on.websim.com`;
         } else {
             // Fallback for projects without a slug
-            iframeSrc = `/api/v1/projects/${projectId}/revisions/${version}/html`;
-            console.log('WebSimExplorer: Loading viewer from revision HTML URL:', iframeSrc);
+            iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
         }
-        iframe.src = iframeSrc;
         
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
         
@@ -326,7 +281,6 @@ class WebSimExplorer {
     setActiveVersion(revisionId) {
         // Find and set the current revision
         // This would be used for AI context
-        console.log('WebSimExplorer: Setting active revision ID to:', revisionId);
         this.currentRevisionId = revisionId;
     }
 
@@ -336,7 +290,6 @@ class WebSimExplorer {
         
         if (!message) return;
 
-        console.log('WebSimExplorer: Sending chat message:', message);
         // Add user message to chat
         this.addChatMessage(message, 'user');
         chatInput.value = '';
@@ -345,16 +298,14 @@ class WebSimExplorer {
         try {
             const context = this.buildChatContext();
             const aiResponse = await this.getAIResponse(message, context);
-            console.log('WebSimExplorer: Received AI response:', aiResponse);
             this.addChatMessage(aiResponse, 'ai');
         } catch (error) {
-            console.error('WebSimExplorer: Failed to get AI response:', error);
+            console.error('Failed to get AI response:', error);
             this.addChatMessage('Sorry, I encountered an error. Please try again.', 'ai');
         }
     }
 
     addChatMessage(message, type) {
-        console.log(`WebSimExplorer: Adding ${type} message to chat UI: "${message.substring(0, 50)}..."`);
         const chatMessages = document.getElementById('chatMessages');
         const messageDiv = document.createElement('div');
         messageDiv.className = `${type}-message`;
@@ -373,7 +324,6 @@ class WebSimExplorer {
     buildChatContext() {
         const contextType = document.getElementById('contextSelect').value;
         let context = '';
-        console.log('WebSimExplorer: Building chat context with type:', contextType);
 
         if (this.currentProject) {
             context += `Project: ${this.currentProject.title || 'Untitled'}\n`;
@@ -386,13 +336,11 @@ class WebSimExplorer {
             context += `Current Version: ${this.currentRevision.version}\n`;
             context += `Version Created: ${new Date(this.currentRevision.created_at).toLocaleDateString()}\n`;
         }
-        
-        console.log('WebSimExplorer: Built context:', context);
+
         return context;
     }
 
     async getAIResponse(message, context) {
-        console.log('WebSimExplorer: Getting AI response.');
         const newMessage = {
             role: "user",
             content: message,
@@ -410,15 +358,11 @@ ${context}
 Help the user understand the project, its code, evolution, and answer any questions they have about it.`
         };
 
-        const messagesToSend = [
-            systemMessage,
-            ...this.conversationHistory,
-        ];
-
-        console.log('WebSimExplorer: Sending messages to AI:', messagesToSend);
-
         const completion = await websim.chat.completions.create({
-            messages: messagesToSend,
+            messages: [
+                systemMessage,
+                ...this.conversationHistory,
+            ],
         });
 
         const response = completion.content;
@@ -431,18 +375,15 @@ Help the user understand the project, its code, evolution, and answer any questi
         const iframe = document.getElementById('projectViewer');
         
         if (!document.fullscreenElement) {
-            console.log('WebSimExplorer: Entering fullscreen.');
             iframe.requestFullscreen().catch(err => {
-                console.error('WebSimExplorer: Error attempting to enable fullscreen:', err);
+                console.error('Error attempting to enable fullscreen:', err);
             });
         } else {
-            console.log('WebSimExplorer: Exiting fullscreen.');
             document.exitFullscreen();
         }
     }
 
     showError(message) {
-        console.error('WebSimExplorer: Displaying error to user:', message);
         // Simple error display - could be enhanced with a toast system
         alert(message);
     }
