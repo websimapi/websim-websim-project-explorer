@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSim Project Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="icon">🔍</span>
+                    WebSim Explorer
+                </h1>
+                <div class="user-info" id="userInfo"></div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="search-section">
+                    <h2>Load Project</h2>
+                    <div class="input-group">
+                        <input 
+                            type="text" 
+                            id="projectInput" 
+                            placeholder="Paste WebSim URL or enter project ID..."
+                            class="project-input"
+                        >
+                        <button id="loadProject" class="load-btn">Load</button>
+                    </div>
+                </div>
+
+                <div class="my-projects-section">
+                    <h2>My Projects</h2>
+                    <div class="projects-filter">
+                        <input 
+                            type="text" 
+                            id="projectFilter" 
+                            placeholder="Filter projects..."
+                            class="filter-input"
+                        >
+                    </div>
+                    <div id="projectsList" class="projects-list">
+                        <div class="loading">Loading your projects...</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Panel -->
+            <div class="main-panel">
+                <!-- Project Info -->
+                <div class="project-info" id="projectInfo" style="display: none;">
+                    <div class="project-header">
+                        <h2 id="projectTitle"></h2>
+                        <div class="project-meta">
+                            <span id="projectAuthor" class="author"></span>
+                            <span id="projectDate" class="date"></span>
+                        </div>
+                        <p id="projectDescription" class="description"></p>
+                    </div>
+
+                    <!-- Version History -->
+                    <div class="versions-section">
+                        <h3>Version History</h3>
+                        <div id="versionsList" class="versions-list"></div>
+                    </div>
+                </div>
+
+                <!-- Welcome State -->
+                <div class="welcome-state" id="welcomeState">
+                    <div class="welcome-content">
+                        <h2>Welcome to WebSim Explorer</h2>
+                        <p>Explore any WebSim project with detailed version history and AI-powered insights.</p>
+                        <div class="welcome-actions">
+                            <div class="action-card">
+                                <h3>Load a Project</h3>
+                                <p>Paste any WebSim URL or project ID to explore its history</p>
+                            </div>
+                            <div class="action-card">
+                                <h3>Browse Your Projects</h3>
+                                <p>View and analyze all your created projects</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Viewer Panel -->
+            <div class="viewer-panel">
+                <!-- Iframe Viewer -->
+                <div class="iframe-container" id="iframeContainer" style="display: none;">
+                    <div class="iframe-header">
+                        <h3 id="viewerTitle">Project Viewer</h3>
+                        <button id="fullscreenBtn" class="fullscreen-btn">⛶</button>
+                    </div>
+                    <iframe id="projectViewer" src="" frameborder="0"></iframe>
+                </div>
+
+                <!-- AI Chat -->
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <h3>AI Assistant</h3>
+                        <div class="chat-context">
+                            <label for="contextSelect">Context:</label>
+                            <select id="contextSelect" class="context-select">
+                                <option value="full">Full Project</option>
+                                <option value="version">Current Version</option>
+                                <option value="files">Specific Files</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="chatMessages" class="chat-messages">
+                        <div class="ai-message">
+                            <div class="message-content">
+                                Hello! I'm here to help you analyze and understand your WebSim projects. 
+                                Load a project to get started, and I can answer questions about its code, 
+                                structure, or evolution across versions.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input 
+                            type="text" 
+                            id="chatInput" 
+                            placeholder="Ask about the project..."
+                            class="chat-input"
+                        >
+                        <button id="sendMessage" class="send-btn">Send</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="script.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
