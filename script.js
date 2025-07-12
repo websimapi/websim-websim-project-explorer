@@ -5,6 +5,8 @@ class WebSimExplorer {
         this.currentRevision = null;
         this.conversationHistory = [];
         this.userProjects = [];
+        this.currentProjectRevisions = [];
+        this.currentRevisionFiles = [];
         
         this.init();
     }
@@ -68,6 +70,11 @@ class WebSimExplorer {
         // Fullscreen button
         document.getElementById('fullscreenBtn').addEventListener('click', () => {
             this.toggleFullscreen();
+        });
+
+        // Context select change
+        document.getElementById('contextSelect').addEventListener('change', (e) => {
+            this.handleContextChange(e.target.value);
         });
     }
 
@@ -186,17 +193,15 @@ class WebSimExplorer {
             // Load project revisions
             const revisionsResponse = await fetch(`/api/v1/projects/${projectId}/revisions?first=50`);
             const revisionsData = await revisionsResponse.json();
-            
-            this.currentProject.revisions = revisionsData.revisions.data; // Store revisions
+            this.currentProjectRevisions = revisionsData.revisions.data;
 
-            this.renderProjectInfo();
+            this.renderProjectInfo(this.currentProjectRevisions);
             this.showProjectPanel();
             
             // Load the latest version in iframe
-            const latestRevision = revisionsData.revisions.data[0]?.project_revision;
-            if (latestRevision) {
-                this.loadProjectInViewer(projectId, latestRevision.version);
-                this.setActiveVersion(latestRevision.id);
+            if (this.currentRevision) {
+                this.loadProjectInViewer(projectId, this.currentRevision.version);
+                this.setActiveVersion(this.currentRevision.id); // Set initial active version
             }
 
         } catch (error) {
@@ -205,7 +210,7 @@ class WebSimExplorer {
         }
     }
 
-    renderProjectInfo() {
+    renderProjectInfo(revisions) {
         const projectInfo = document.getElementById('projectInfo');
         const projectTitle = document.getElementById('projectTitle');
         const projectAuthor = document.getElementById('projectAuthor');
@@ -224,7 +229,7 @@ class WebSimExplorer {
         projectDescription.textContent = this.currentProject.description || 'No description available';
 
         // Render versions
-        versionsList.innerHTML = this.currentProject.revisions.map(item => {
+        versionsList.innerHTML = revisions.map(item => {
             const revision = item.project_revision;
             const site = item.site;
             
@@ -259,7 +264,6 @@ class WebSimExplorer {
 
     showProjectPanel() {
         document.getElementById('welcomeState').style.display = 'none';
-        document.getElementById('iframeContainer').style.display = 'flex';
         document.getElementById('projectInfo').style.display = 'block';
     }
 
@@ -272,10 +276,10 @@ class WebSimExplorer {
         const slug = this.currentProject.slug;
 
         if (username && slug) {
-            iframe.src = `https://${slug}--${username}.on.websim.com`;
+            iframe.src = `https://${slug}--${username}.on.websim.com/?v=${version}`;
         } else {
             // Fallback for projects without a slug
-            iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
+            iframe.src = `/api/v1/projects/${projectId}/revisions/v/${version}/html`;
         }
         
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
@@ -284,17 +288,14 @@ class WebSimExplorer {
     }
 
     setActiveVersion(revisionId) {
-        const versionsList = document.getElementById('versionsList');
-        versionsList.querySelectorAll('.version-item').forEach(v => v.classList.remove('active'));
-        const activeItem = versionsList.querySelector(`.version-item[data-revision-id="${revisionId}"]`);
-        if (activeItem) {
-            activeItem.classList.add('active');
+        const activeRevisionData = this.currentProjectRevisions.find(r => r.project_revision.id === revisionId);
+        if (activeRevisionData) {
+            this.currentRevision = activeRevisionData.project_revision;
         }
-
-        const revisionData = this.currentProject.revisions.find(r => r.project_revision.id === revisionId);
-        if (revisionData) {
-            this.currentRevision = revisionData.project_revision;
-        }
+        
+        // Reset file context when version changes
+        this.currentRevisionFiles = [];
+        this.handleContextChange(document.getElementById('contextSelect').value);
     }
 
     async sendChatMessage() {
@@ -309,7 +310,7 @@ class WebSimExplorer {
 
         // Get AI response
         try {
-            const context = this.buildChatContext();
+            const context = await this.buildChatContext();
             const aiResponse = await this.getAIResponse(message, context);
             this.addChatMessage(aiResponse, 'ai');
         } catch (error) {
@@ -334,7 +335,7 @@ class WebSimExplorer {
         chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
-    buildChatContext() {
+    async buildChatContext() {
         const contextType = document.getElementById('contextSelect').value;
         let context = '';
 
@@ -342,12 +343,38 @@ class WebSimExplorer {
             context += `Project: ${this.currentProject.title || 'Untitled'}\n`;
             context += `Description: ${this.currentProject.description || 'No description'}\n`;
             context += `Author: ${this.currentProject.created_by.username}\n`;
-            context += `Created: ${new Date(this.currentProject.created_at).toLocaleDateString()}\n\n`;
+            context += `Created: ${new Date(this.currentProject.created_at).toLocaleDateString()}\n`;
         }
 
-        if (contextType === 'version' && this.currentRevision) {
-            context += `Current Version: ${this.currentRevision.version}\n`;
-            context += `Version Created: ${new Date(this.currentRevision.created_at).toLocaleDateString()}\n`;
+        if (this.currentRevision) {
+             context += `Current Version: ${this.currentRevision.version}\n`;
+             context += `Version Created: ${new Date(this.currentRevision.created_at).toLocaleDateString()}\n\n`;
+        }
+
+        if (contextType === 'full' && this.currentRevision) {
+            await this.fetchRevisionFiles();
+            context += '\n\n--- Full Project Code ---\n';
+            this.currentRevisionFiles.forEach(file => {
+                context += `\n--- File: ${file.path} ---\n`;
+                context += file.content;
+                context += `\n--- End File: ${file.path} ---\n`;
+            });
+
+        } else if (contextType === 'files' && this.currentRevision) {
+            const fileSelect = document.getElementById('fileSelect');
+            const selectedFilePath = fileSelect.value;
+            
+            if (selectedFilePath) {
+                await this.fetchRevisionFiles();
+                const selectedFile = this.currentRevisionFiles.find(f => f.path === selectedFilePath);
+                if (selectedFile) {
+                    context += `\n\n--- Code from ${selectedFile.path} ---\n`;
+                    context += selectedFile.content;
+                    context += `\n--- End Code from ${selectedFile.path} ---\n`;
+                }
+            } else {
+                 context += '\n\n[No file selected for context.]\n';
+            }
         }
 
         return context;
@@ -399,6 +426,45 @@ Help the user understand the project, its code, evolution, and answer any questi
     showError(message) {
         // Simple error display - could be enhanced with a toast system
         alert(message);
+    }
+
+    async handleContextChange(contextType) {
+        const fileContextContainer = document.getElementById('fileContextContainer');
+        const fileSelect = document.getElementById('fileSelect');
+        
+        if (contextType === 'files' && this.currentRevision) {
+            fileContextContainer.style.display = 'flex';
+            
+            if (this.currentRevisionFiles.length === 0) {
+                await this.fetchRevisionFiles();
+            }
+
+            fileSelect.innerHTML = this.currentRevisionFiles.map(file => 
+                `<option value="${file.path}">${file.path}</option>`
+            ).join('');
+            
+        } else {
+            fileContextContainer.style.display = 'none';
+        }
+    }
+
+    async fetchRevisionFiles() {
+        if (!this.currentRevision || this.currentRevisionFiles.length > 0) {
+            return; // Already fetched or no revision selected
+        }
+
+        try {
+            const response = await fetch(`/api/v1/project_revisions/${this.currentRevision.id}/files`);
+            if (!response.ok) {
+                 throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            this.currentRevisionFiles = data.files;
+        } catch (error) {
+            console.error('Failed to fetch revision files:', error);
+            this.currentRevisionFiles = []; // Reset on error
+            this.showError('Could not load files for the selected version.');
+        }
     }
 }
 

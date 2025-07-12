@@ -54,13 +54,22 @@
 
             <!-- Main Panel -->
             <div class="main-panel">
-                <!-- Iframe Viewer -->
-                <div class="iframe-container" id="iframeContainer" style="display: none;">
-                    <div class="iframe-header">
-                        <h3 id="viewerTitle">Project Viewer</h3>
-                        <button id="fullscreenBtn" class="fullscreen-btn">⛶</button>
+                <!-- Project Info -->
+                <div class="project-info" id="projectInfo" style="display: none;">
+                    <div class="project-header">
+                        <h2 id="projectTitle"></h2>
+                        <div class="project-meta">
+                            <span id="projectAuthor" class="author"></span>
+                            <span id="projectDate" class="date"></span>
+                        </div>
+                        <p id="projectDescription" class="description"></p>
                     </div>
-                    <iframe id="projectViewer" src="" frameborder="0"></iframe>
+
+                    <!-- Version History -->
+                    <div class="versions-section">
+                        <h3>Version History</h3>
+                        <div id="versionsList" class="versions-list"></div>
+                    </div>
                 </div>
 
                 <!-- Welcome State -->
@@ -82,24 +91,15 @@
                 </div>
             </div>
 
-            <!-- Details Panel -->
-            <div class="details-panel">
-                <!-- Project Info -->
-                <div class="project-info" id="projectInfo" style="display: none;">
-                    <div class="project-header">
-                        <h2 id="projectTitle"></h2>
-                        <div class="project-meta">
-                            <span id="projectAuthor" class="author"></span>
-                            <span id="projectDate" class="date"></span>
-                        </div>
-                        <p id="projectDescription" class="description"></p>
+            <!-- Viewer Panel -->
+            <div class="viewer-panel">
+                <!-- Iframe Viewer -->
+                <div class="iframe-container" id="iframeContainer" style="display: none;">
+                    <div class="iframe-header">
+                        <h3 id="viewerTitle">Project Viewer</h3>
+                        <button id="fullscreenBtn" class="fullscreen-btn">⛶</button>
                     </div>
-
-                    <!-- Version History -->
-                    <div class="versions-section">
-                        <h3>Version History</h3>
-                        <div id="versionsList" class="versions-list"></div>
-                    </div>
+                    <iframe id="projectViewer" src="" frameborder="0"></iframe>
                 </div>
 
                 <!-- AI Chat -->
@@ -113,6 +113,10 @@
                                 <option value="version">Current Version</option>
                                 <option value="files">Specific Files</option>
                             </select>
+                        </div>
+                        <div class="chat-context" id="fileContextContainer" style="display: none;">
+                             <label for="fileSelect">File:</label>
+                            <select id="fileSelect" class="context-select"></select>
                         </div>
                     </div>
                     <div id="chatMessages" class="chat-messages">
