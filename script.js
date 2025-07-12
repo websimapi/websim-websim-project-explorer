@@ -173,6 +173,9 @@ class WebSimExplorer {
     async getProjectIdFromSlug(username, slug) {
         try {
             const response = await fetch(`/api/v1/users/${username}/slugs/${slug}`);
+            if (!response.ok) {
+                throw new Error(`Could not find project with slug: ${username}/${slug}`);
+            }
             const data = await response.json();
             return data.project.id;
         } catch (error) {
@@ -201,7 +204,17 @@ class WebSimExplorer {
             
             // Load the latest version in iframe
             if (this.currentRevision) {
-                const viewerUrl = currentSite?.versioned_link_url || `/api/v1/projects/${this.currentProject.id}/revisions/${this.currentRevision.version}/html`;
+                const slug = this.currentProject.slug;
+                const username = this.currentProject.created_by.username;
+                const version = this.currentRevision.version;
+                let viewerUrl;
+
+                if (slug && username) {
+                    viewerUrl = `https://${slug}--${username}.on.websim.com/?v=${version}`;
+                } else {
+                    viewerUrl = currentSite?.versioned_link_url || `/api/v1/projects/${this.currentProject.id}/revisions/${this.currentRevision.version}/html`;
+                }
+
                 this.loadProjectInViewer(viewerUrl, this.currentRevision.version);
                 this.setActiveVersion(this.currentRevision.id); // Set initial active version
             }
@@ -234,7 +247,17 @@ class WebSimExplorer {
         versionsList.innerHTML = revisions.map(item => {
             const revision = item.project_revision;
             const site = item.site;
-            const viewerUrl = site?.versioned_link_url || `/api/v1/projects/${this.currentProject.id}/revisions/${revision.version}/html`;
+            
+            const slug = this.currentProject.slug;
+            const username = this.currentProject.created_by.username;
+            const version = revision.version;
+            let viewerUrl;
+
+            if (slug && username) {
+                 viewerUrl = `https://${slug}--${username}.on.websim.com/?v=${version}`;
+            } else {
+                viewerUrl = site?.versioned_link_url || `/api/v1/projects/${this.currentProject.id}/revisions/${revision.version}/html`;
+            }
             
             return `
                 <div class="version-item ${revision.id === this.currentRevision?.id ? 'active' : ''}" 
