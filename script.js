@@ -200,7 +200,7 @@ class WebSimExplorer {
             
             // Load the latest version in iframe
             if (this.currentRevision) {
-                this.loadProjectInViewer(projectId, this.currentRevision.version);
+                this.loadProjectInViewer(this.currentProject.id, this.currentRevision.version);
                 this.setActiveVersion(this.currentRevision.id); // Set initial active version
             }
 
@@ -272,18 +272,9 @@ class WebSimExplorer {
         const iframeContainer = document.getElementById('iframeContainer');
         const viewerTitle = document.getElementById('viewerTitle');
         
-        const username = this.currentProject.created_by.username;
-        const slug = this.currentProject.slug;
+        iframe.src = `/api/v1/projects/${projectId}/revisions/${version}/html`;
 
-        if (username && slug) {
-            iframe.src = `https://${slug}--${username}.on.websim.com/?v=${version}`;
-        } else {
-            // Fallback for projects without a slug
-            iframe.src = `/api/v1/projects/${projectId}/revisions/v/${version}/html`;
-        }
-        
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
-        
         iframeContainer.style.display = 'block';
     }
 
@@ -308,14 +299,21 @@ class WebSimExplorer {
         this.addChatMessage(message, 'user');
         chatInput.value = '';
 
+        // Add a temporary "thinking" message
+        const thinkingMessage = this.addChatMessage('Thinking...', 'ai');
+        thinkingMessage.classList.add('thinking');
+
         // Get AI response
         try {
             const context = await this.buildChatContext();
             const aiResponse = await this.getAIResponse(message, context);
-            this.addChatMessage(aiResponse, 'ai');
+            // Update the "thinking" message with the actual response
+            thinkingMessage.querySelector('.message-content').textContent = aiResponse;
+            thinkingMessage.classList.remove('thinking');
         } catch (error) {
             console.error('Failed to get AI response:', error);
-            this.addChatMessage('Sorry, I encountered an error. Please try again.', 'ai');
+            thinkingMessage.querySelector('.message-content').textContent = 'Sorry, I encountered an error. Please try again.';
+            thinkingMessage.classList.remove('thinking');
         }
     }
 
@@ -333,6 +331,7 @@ class WebSimExplorer {
         
         // Scroll to bottom
         chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageDiv;
     }
 
     async buildChatContext() {
@@ -352,22 +351,29 @@ class WebSimExplorer {
         }
 
         if (contextType === 'full' && this.currentRevision) {
-            await this.fetchRevisionFiles();
+            await this.fetchRevisionFiles(); // ensures file list is loaded
             context += '\n\n--- Full Project Code ---\n';
-            this.currentRevisionFiles.forEach(file => {
+            
+            for (const file of this.currentRevisionFiles) {
+                if (file.content === undefined) {
+                   await this.fetchFileContent(file);
+                }
                 context += `\n--- File: ${file.path} ---\n`;
                 context += file.content;
                 context += `\n--- End File: ${file.path} ---\n`;
-            });
+            }
 
         } else if (contextType === 'files' && this.currentRevision) {
             const fileSelect = document.getElementById('fileSelect');
             const selectedFilePath = fileSelect.value;
             
             if (selectedFilePath) {
-                await this.fetchRevisionFiles();
+                await this.fetchRevisionFiles(); // ensures file list is loaded
                 const selectedFile = this.currentRevisionFiles.find(f => f.path === selectedFilePath);
                 if (selectedFile) {
+                    if(selectedFile.content === undefined) {
+                        await this.fetchFileContent(selectedFile);
+                    }
                     context += `\n\n--- Code from ${selectedFile.path} ---\n`;
                     context += selectedFile.content;
                     context += `\n--- End Code from ${selectedFile.path} ---\n`;
@@ -436,12 +442,17 @@ Help the user understand the project, its code, evolution, and answer any questi
             fileContextContainer.style.display = 'flex';
             
             if (this.currentRevisionFiles.length === 0) {
+                fileSelect.innerHTML = `<option>Loading files...</option>`;
                 await this.fetchRevisionFiles();
             }
 
-            fileSelect.innerHTML = this.currentRevisionFiles.map(file => 
-                `<option value="${file.path}">${file.path}</option>`
-            ).join('');
+            if (this.currentRevisionFiles.length > 0) {
+                fileSelect.innerHTML = this.currentRevisionFiles.map(file => 
+                    `<option value="${file.path}">${file.path}</option>`
+                ).join('');
+            } else {
+                fileSelect.innerHTML = `<option>No files found.</option>`;
+            }
             
         } else {
             fileContextContainer.style.display = 'none';
@@ -454,16 +465,35 @@ Help the user understand the project, its code, evolution, and answer any questi
         }
 
         try {
-            const response = await fetch(`/api/v1/project_revisions/${this.currentRevision.id}/files`);
+            const response = await fetch(`/api/v1/projects/${this.currentProject.id}/revisions/${this.currentRevision.version}/assets`);
             if (!response.ok) {
                  throw new Error(`HTTP error! status: ${response.status}`);
             }
             const data = await response.json();
-            this.currentRevisionFiles = data.files;
+            // Store assets list, content will be fetched on demand
+            this.currentRevisionFiles = data.assets || []; 
         } catch (error) {
             console.error('Failed to fetch revision files:', error);
             this.currentRevisionFiles = []; // Reset on error
-            this.showError('Could not load files for the selected version.');
+            this.showError('Could not load the list of files for the selected version.');
+        }
+    }
+
+    async fetchFileContent(file) {
+        if (!this.currentRevision || !file || file.content !== undefined) {
+            return; // Already has content or invalid file
+        }
+
+        try {
+            const response = await fetch(`/api/v1/projects/${this.currentProject.id}/revisions/${this.currentRevision.version}/assets/${encodeURIComponent(file.path)}/content`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            file.content = data.content;
+        } catch (error) {
+            console.error(`Failed to fetch content for ${file.path}:`, error);
+            file.content = `// Error: Could not load content for ${file.path}`;
         }
     }
 }
