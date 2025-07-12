@@ -54,24 +54,6 @@
 
             <!-- Main Panel -->
             <div class="main-panel">
-                <!-- Project Info -->
-                <div class="project-info" id="projectInfo" style="display: none;">
-                    <div class="project-header">
-                        <h2 id="projectTitle"></h2>
-                        <div class="project-meta">
-                            <span id="projectAuthor" class="author"></span>
-                            <span id="projectDate" class="date"></span>
-                        </div>
-                        <p id="projectDescription" class="description"></p>
-                    </div>
-
-                    <!-- Version History -->
-                    <div class="versions-section">
-                        <h3>Version History</h3>
-                        <div id="versionsList" class="versions-list"></div>
-                    </div>
-                </div>
-
                 <!-- Iframe Viewer -->
                 <div class="iframe-container" id="iframeContainer" style="display: none;">
                     <div class="iframe-header">
@@ -80,10 +62,7 @@
                     </div>
                     <iframe id="projectViewer" src="" frameborder="0"></iframe>
                 </div>
-            </div>
 
-            <!-- Viewer Panel -->
-            <div class="viewer-panel">
                 <!-- Welcome State -->
                 <div class="welcome-state" id="welcomeState">
                     <div class="welcome-content">
@@ -99,6 +78,27 @@
                                 <p>View and analyze all your created projects</p>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Details Panel -->
+            <div class="details-panel">
+                <!-- Project Info -->
+                <div class="project-info" id="projectInfo" style="display: none;">
+                    <div class="project-header">
+                        <h2 id="projectTitle"></h2>
+                        <div class="project-meta">
+                            <span id="projectAuthor" class="author"></span>
+                            <span id="projectDate" class="date"></span>
+                        </div>
+                        <p id="projectDescription" class="description"></p>
+                    </div>
+
+                    <!-- Version History -->
+                    <div class="versions-section">
+                        <h3>Version History</h3>
+                        <div id="versionsList" class="versions-list"></div>
                     </div>
                 </div>
 

@@ -186,13 +186,17 @@ class WebSimExplorer {
             // Load project revisions
             const revisionsResponse = await fetch(`/api/v1/projects/${projectId}/revisions?first=50`);
             const revisionsData = await revisionsResponse.json();
+            
+            this.currentProject.revisions = revisionsData.revisions.data; // Store revisions
 
-            this.renderProjectInfo(revisionsData.revisions.data);
-            this.showProjectView();
+            this.renderProjectInfo();
+            this.showProjectPanel();
             
             // Load the latest version in iframe
-            if (this.currentRevision) {
-                this.loadProjectInViewer(projectId, this.currentRevision.version);
+            const latestRevision = revisionsData.revisions.data[0]?.project_revision;
+            if (latestRevision) {
+                this.loadProjectInViewer(projectId, latestRevision.version);
+                this.setActiveVersion(latestRevision.id);
             }
 
         } catch (error) {
@@ -201,7 +205,7 @@ class WebSimExplorer {
         }
     }
 
-    renderProjectInfo(revisions) {
+    renderProjectInfo() {
         const projectInfo = document.getElementById('projectInfo');
         const projectTitle = document.getElementById('projectTitle');
         const projectAuthor = document.getElementById('projectAuthor');
@@ -220,7 +224,7 @@ class WebSimExplorer {
         projectDescription.textContent = this.currentProject.description || 'No description available';
 
         // Render versions
-        versionsList.innerHTML = revisions.map(item => {
+        versionsList.innerHTML = this.currentProject.revisions.map(item => {
             const revision = item.project_revision;
             const site = item.site;
             
@@ -253,10 +257,10 @@ class WebSimExplorer {
         });
     }
 
-    showProjectView() {
+    showProjectPanel() {
         document.getElementById('welcomeState').style.display = 'none';
-        document.getElementById('projectInfo').style.display = 'block';
         document.getElementById('iframeContainer').style.display = 'flex';
+        document.getElementById('projectInfo').style.display = 'block';
     }
 
     loadProjectInViewer(projectId, version) {
@@ -275,12 +279,22 @@ class WebSimExplorer {
         }
         
         viewerTitle.textContent = `${this.currentProject.title || 'Project'} - Version ${version}`;
+        
+        iframeContainer.style.display = 'block';
     }
 
     setActiveVersion(revisionId) {
-        // Find and set the current revision
-        // This would be used for AI context
-        this.currentRevisionId = revisionId;
+        const versionsList = document.getElementById('versionsList');
+        versionsList.querySelectorAll('.version-item').forEach(v => v.classList.remove('active'));
+        const activeItem = versionsList.querySelector(`.version-item[data-revision-id="${revisionId}"]`);
+        if (activeItem) {
+            activeItem.classList.add('active');
+        }
+
+        const revisionData = this.currentProject.revisions.find(r => r.project_revision.id === revisionId);
+        if (revisionData) {
+            this.currentRevision = revisionData.project_revision;
+        }
     }
 
     async sendChatMessage() {
